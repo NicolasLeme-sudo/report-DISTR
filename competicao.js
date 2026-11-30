@@ -211,7 +211,8 @@ function flipAnimar(raiz, antes) {
 var S = { sb: null, raiz: null, dados: null, dia: null, turno: 'ambos', assinatura: '', timer: null };
 
 function estrutura() {
-  return '<div class="kicker">Competição Black · DISTR</div>' +
+  return '<div class="kicker" style="display:flex;justify-content:space-between;align-items:center;gap:12px">Competição Black · DISTR' +
+    '<button type="button" class="btn-mini" id="cmpExtrairGV" title="Planilha com as adições e descontos de pontos por gincanas, vistorias e ajustes">⬇ Gincanas e Vistorias</button></div>' +
     '<div class="cmp-filtros"><div><label for="cmpDia">Dia</label><select id="cmpDia"></select></div>' +
     '<div class="seg-toggle" id="cmpTurno"><button type="button" class="seg-btn" data-turno="ambos">Os dois turnos</button>' +
     '<button type="button" class="seg-btn" data-turno="1º Turno">1º Turno</button><button type="button" class="seg-btn" data-turno="2º Turno">2º Turno</button></div></div>' +
@@ -247,10 +248,35 @@ async function recarregar() {
     S.raiz.querySelector('#cmpAcc').innerHTML = '';
   }
 }
+// Planilha das gincanas, vistorias e ajustes (competicao_pontos): resumo por dia/turno/time + um lançamento por linha.
+async function extrairGincanasVistorias() {
+  var X = global.XLSX; if (!X) throw new Error('biblioteca de planilha não carregou');
+  var r = await S.sb.from('competicao_pontos').select('*').order('dia').order('turno').order('time').order('criado_em');
+  if (r.error) throw r.error;
+  var TIMES = (global.RegrasBlack && global.RegrasBlack.TIMES) || {};
+  var nomeT = function (n) { var t = TIMES[n]; return t ? t.nome + ' · ' + String(t.turno || '').replace(' Turno', ' T') : 'Time ' + n; };
+  var CAT = { desafio: 'Gincana', vistoria: 'Vistoria', ajuste: 'Ajuste' };
+  var dBR = function (s) { return String(s || '').split('-').reverse().join('/'); };
+  var lanc = r.data || [], res = {};
+  var aL = [['Dia', 'Turno', 'Time', 'Categoria', 'Item', 'Pontos', 'Tipo', 'Motivo', 'Lançado por', 'Lançado em']];
+  lanc.forEach(function (l) {
+    aL.push([dBR(l.dia), l.turno, nomeT(l.time), CAT[l.categoria] || l.categoria, l.item || '', l.pontos, l.pontos < 0 ? 'Desconto' : 'Adição', l.motivo || '',
+      String(l.registrado_email || '').replace(/@.*/, ''), l.criado_em ? new Date(l.criado_em).toLocaleString('pt-BR') : '']);
+    var k = l.dia + '|' + l.turno + '|' + l.time, x = res[k] || (res[k] = { dia: l.dia, turno: l.turno, time: l.time, g: 0, v: 0, a: 0, add: 0, desc: 0 });
+    if (l.categoria === 'desafio') x.g += l.pontos; else if (l.categoria === 'vistoria') x.v += l.pontos; else x.a += l.pontos;
+    if (l.pontos < 0) x.desc += l.pontos; else x.add += l.pontos;
+  });
+  var aR = [['Dia', 'Turno', 'Time', 'Gincanas', 'Vistorias', 'Ajustes', 'Adições', 'Descontos', 'Saldo']];
+  Object.keys(res).sort().forEach(function (k) { var x = res[k]; aR.push([dBR(x.dia), x.turno, nomeT(x.time), x.g, x.v, x.a, x.add, x.desc, x.add + x.desc]); });
+  var wb = X.utils.book_new();
+  [['Resumo por time', aR], ['Lançamentos', aL]].forEach(function (a) { var ws = X.utils.aoa_to_sheet(a[1]); ws['!cols'] = a[1][0].map(function () { return { wch: 16 }; }); X.utils.book_append_sheet(wb, ws, a[0]); });
+  X.writeFile(wb, 'gincanas_vistorias_distr.xlsx');
+}
 async function iniciar(rootId, sb) {
   S.raiz = document.getElementById(rootId); S.sb = sb; if (!S.raiz) return;
   injetarCss();
   S.raiz.innerHTML = estrutura();
+  S.raiz.querySelector('#cmpExtrairGV').addEventListener('click', function () { extrairGincanasVistorias().catch(function (e) { alert('Erro ao extrair: ' + (e && e.message || e)); }); });
   S.raiz.querySelector('#cmpDia').addEventListener('change', function (e) { S.dia = e.target.value; desenhar(); });
   S.raiz.querySelectorAll('#cmpTurno .seg-btn').forEach(function (b) { b.addEventListener('click', function () { S.turno = b.getAttribute('data-turno'); desenhar(); }); });
   await recarregar();
