@@ -1625,17 +1625,27 @@ tr.total > th, tr.total > td {
 
       <div class="admin-grupo">Recebimento</div>
 
-      <div class="section-title" style="margin-top:24px">Planilhas do Recebimento</div>
+      <div class="section-title" style="margin-top:24px">Planilhas do Recebimento (3)</div>
       <div class="card">
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">
-          Envie os <strong>.xlsx originais</strong> de <strong>Agendamento</strong>, <strong>Recebimento Distribuidora</strong> e
-          <strong>Insumo</strong> (pode ser um, dois ou os três juntos; cada um é reconhecido pelo cabeçalho). Cada envio
+          Envie os <strong>.xlsx originais</strong>, cada um no seu campo (pode mandar um, dois ou os três). Cada envio
           <strong>substitui</strong> a planilha anterior do mesmo tipo. No Agendamento, a linha <strong>verde</strong> é carga
           recebida: não salve em outro formato, a cor se perde. Nome de colaborador não é lido.
         </p>
-        <div class="dropzone" id="dropzoneReceb">
-          <span id="dropzoneRecebTexto">Clique para selecionar as planilhas de Recebimento (.xlsx)</span>
-          <input type="file" id="inputReceb" accept=".xlsx" multiple style="display:none">
+        <div style="font-size:12px;font-weight:700;margin:0 0 6px">1. Agendamento</div>
+        <div class="dropzone" id="dropzoneRecebAgenda">
+          <span id="dropzoneRecebAgendaTexto">Clique para selecionar o .xlsx de <strong>Agendamento</strong></span>
+          <input type="file" id="inputRecebAgenda" accept=".xlsx" style="display:none">
+        </div>
+        <div style="font-size:12px;font-weight:700;margin:12px 0 6px">2. Recebimento Distribuidora</div>
+        <div class="dropzone" id="dropzoneRecebDistr">
+          <span id="dropzoneRecebDistrTexto">Clique para selecionar o .xlsx de <strong>Recebimento Distribuidora</strong></span>
+          <input type="file" id="inputRecebDistr" accept=".xlsx" style="display:none">
+        </div>
+        <div style="font-size:12px;font-weight:700;margin:12px 0 6px">3. Insumo</div>
+        <div class="dropzone" id="dropzoneRecebInsumo">
+          <span id="dropzoneRecebInsumoTexto">Clique para selecionar o .xlsx de <strong>Insumo</strong></span>
+          <input type="file" id="inputRecebInsumo" accept=".xlsx" style="display:none">
         </div>
         <button class="btn-mini" id="btnProcessarReceb" style="margin-top:12px" disabled>Processar Recebimento</button>
         <div class="aviso ok" id="okReceb" style="display:none;margin-top:10px"></div>

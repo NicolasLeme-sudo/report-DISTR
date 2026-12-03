@@ -522,7 +522,7 @@ Admin › Abastecimento e o telão se atualiza sozinho (a cada 60 s confere o `g
 Menu **Operação › Recebimento**, código em `recebimento.js` (teste: `node testes-recebimento.js`).
 
 **Abastecimento** (Admin › Abastecimento › Recebimento): os `.xlsx` originais de **Agendamento**, **Recebimento
-Distribuidora** e **Insumo**, juntos ou separados, reconhecidos pelo cabeçalho. Cada envio grava um snapshot em
+Distribuidora** e **Insumo**, um campo para cada (juntos ou separados). Cada envio grava um snapshot em
 `dashboard_snapshots` (`recebimento_agenda`, `recebimento_distr`, `recebimento_insumo`) e vale o mais recente.
 Não há tabela nova. Nome de colaborador não é lido.
 

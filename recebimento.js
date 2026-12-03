@@ -418,7 +418,9 @@ var CSS = [
   '.rec .cols{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:8px;border-bottom:1px solid var(--border)}',
   '.rec .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0;cursor:pointer;border-radius:4px}',
   '.rec .col:hover,.rec .col.on{background:var(--bg-input)}.rec .col:focus-visible{outline:2px solid var(--accent)}.rec .col svg{display:block;flex:none;width:100%;max-width:32px}',
-  '.rec .col em{font-style:normal;font-size:10.5px;color:var(--text-label)}.rec .meses{display:flex;gap:8px}.rec .meses span{flex:1;text-align:center;font-size:10.5px;color:var(--text-muted)}',
+  '.rec .col em{font-style:normal;font-size:10.5px;color:var(--text-label);white-space:nowrap}.rec .meses{display:flex;gap:8px}.rec .meses span{flex:1;text-align:center;font-size:10.5px;color:var(--text-muted)}',
+  // card estreito: o número de itens fica em pé para não encavalar
+  '.rec .grafico{container-type:inline-size}@container (max-width:780px){.rec .cols{height:190px;gap:4px}.rec .meses{gap:4px}.rec .col em{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}}',
   '.rec .mixwrap{position:relative;display:flex;flex-direction:column;min-width:0}.rec .mixwrap>.p{flex:1}.rec .mixwrap>.p>*{flex:none}',
   '.rec .mixwrap.aberto>.p{position:absolute;top:0;left:0;right:0;min-height:100%;z-index:30;border-color:var(--accent);box-shadow:0 18px 40px rgba(0,0,0,.45)}',
   '.rec .mes{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted)}.rec .mes select{font:600 12px inherit;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer}',
@@ -476,7 +478,7 @@ function htmlColunas(m) {
   return m.meses.map(function (x, i) {
     var tot = x.distr.it + x.cross.it, h = Math.max(tot ? 2 : 0, Math.round(tot / max * 118)), hc = tot ? Math.round(x.cross.it / tot * h) : 0;
     var parcial = x.mes === m.mesRef;
-    return '<div class="col" tabindex="0" data-m="' + i + '" aria-label="' + x.nome + ': ' + fmt(tot) + ' itens"><em>' + (x.distr.nf + x.cross.n) + '</em><svg height="' + h + '" viewBox="0 0 32 ' + h + '" preserveAspectRatio="none"' + (parcial ? ' style="opacity:.6"' : '') + '><g shape-rendering="crispEdges">' +
+    return '<div class="col" tabindex="0" data-m="' + i + '" aria-label="' + x.nome + ': ' + fmt(tot) + ' itens"><em>' + fmt(tot) + '</em><svg height="' + h + '" viewBox="0 0 32 ' + h + '" preserveAspectRatio="none"' + (parcial ? ' style="opacity:.6"' : '') + '><g shape-rendering="crispEdges">' +
       (hc ? '<rect x="0" y="0" width="32" height="' + hc + '" style="fill:var(--rec-cross)"/>' : '') + '<rect x="0" y="' + hc + '" width="32" height="' + (h - hc) + '" style="fill:var(--accent)"/></g>' +
       '<path d="M0 0H5 A5 5 0 0 0 0 5Z M32 0H27 A5 5 0 0 1 32 5Z" style="fill:var(--bg-card)"/></svg></div>';
   }).join('');
@@ -499,7 +501,7 @@ function htmlTela(m, e, fontes) {
     '</tbody></table></div></div>' +
     '<div class="p"><div class="t"><b>Agenda dos próximos 7 dias</b><span>cor = marca · número = cargas</span></div><div class="dias">' + htmlDias(m) + '</div>' +
     '<div class="leg">' + [['miz', 'Mizuno'], ['oly', 'Olympikus'], ['ua', 'Under Armour'], ['ins', 'Insumos'], ['sem', 'Sem marca definida']].map(function (x) { return '<span><i style="background:' + cor(x[0]) + '"></i>' + x[1] + '</span>'; }).join('') + '</div></div>' +
-    '<div class="duo"><div class="p"><div class="t"><b>Recebido por mês</b><span>notas + cargas no topo · altura = itens</span></div><div class="cols">' + htmlColunas(m) + '</div>' +
+    '<div class="duo"><div class="p grafico"><div class="t"><b>Recebido por mês</b><span>itens no topo de cada coluna</span></div><div class="cols">' + htmlColunas(m) + '</div>' +
     '<div class="meses">' + m.meses.map(function (x) { return '<span>' + x.nome.slice(0, 3) + (x.mes === m.mesRef ? '*' : '') + '</span>'; }).join('') + '</div>' +
     '<div class="leg"><span><i style="background:var(--accent)"></i>Recebimento DISTR</span><span><i style="background:var(--rec-cross)"></i>Cross docking</span></div>' +
     '<p class="nota">*Mês em andamento: Recebimento lançado até ' + ddmm(m.ultimoRec) + '.</p></div>' +
@@ -663,14 +665,18 @@ async function iniciar(idRaiz, sb) {
 
 /* ---------- Admin ---------- */
 var adminLigado = false;
+var CAMPOS = { agenda: 'Agenda', distr: 'Distr', insumo: 'Insumo' };
+// arquivos = { agenda?: File, distr?: File, insumo?: File } — um campo por planilha
 async function processar(sb, arquivos, avisar) {
   if (!global.XLSX) throw new Error('Biblioteca de planilhas (XLSX) não carregou. Recarregue a página.');
-  var lidos = [];
-  for (var i = 0; i < arquivos.length; i++) {
-    avisar('Lendo ' + arquivos[i].name + '…');
-    var r = lerPlanilha(global.XLSX, await arquivos[i].arrayBuffer());
-    if (!r.payload.linhas.length) throw new Error(arquivos[i].name + ': nenhuma linha reconhecida.');
-    r.payload.arquivo = arquivos[i].name;
+  var lidos = [], chaves = Object.keys(CAMPOS).filter(function (k) { return arquivos[k]; });
+  for (var i = 0; i < chaves.length; i++) {
+    var arq = arquivos[chaves[i]];
+    avisar('Lendo ' + arq.name + '…');
+    var r = lerPlanilha(global.XLSX, await arq.arrayBuffer());
+    if (r.tipo !== chaves[i]) throw new Error(arq.name + ' é a planilha de ' + NOMES_ARQ[r.tipo] + ', mas está no campo de ' + NOMES_ARQ[chaves[i]] + '.');
+    if (!r.payload.linhas.length) throw new Error(arq.name + ': nenhuma linha reconhecida.');
+    r.payload.arquivo = arq.name;
     avisar(NOMES_ARQ[r.tipo] + ': ' + fmt(r.payload.linhas.length) + ' linhas' + (r.tipo === 'agenda' ? ' · ' + fmt(r.payload.linhas.filter(function (l) { return l.verde; }).length) + ' recebidas (verde)' : ''));
     lidos.push(r);
   }
@@ -682,15 +688,22 @@ async function processar(sb, arquivos, avisar) {
 }
 function ligarAdmin(sb) {
   var $ = function (id) { return document.getElementById(id); };
-  if (adminLigado || !$('inputReceb')) return;
+  if (adminLigado || !$('inputRecebAgenda')) return;
   adminLigado = true;
-  var arqs = [];
+  var arqs = {};
   var estadoBotao = function () {
-    $('btnProcessarReceb').disabled = !arqs.length;
-    $('dropzoneRecebTexto').textContent = arqs.length ? '✓ ' + arqs.map(function (a) { return a.name; }).join(' · ') : 'Clique para selecionar as planilhas de Recebimento (.xlsx)';
+    $('btnProcessarReceb').disabled = !Object.keys(CAMPOS).some(function (k) { return arqs[k]; });
+    Object.keys(CAMPOS).forEach(function (k) {
+      var t = $('dropzoneReceb' + CAMPOS[k] + 'Texto');
+      if (arqs[k]) t.textContent = '✓ ' + arqs[k].name;
+      else t.innerHTML = 'Clique para selecionar o .xlsx de <strong>' + NOMES_ARQ[k] + '</strong>';
+    });
   };
-  $('dropzoneReceb').addEventListener('click', function (e) { if (e.target !== $('inputReceb')) $('inputReceb').click(); });
-  $('inputReceb').addEventListener('change', function (e) { arqs = [].slice.call(e.target.files || []); estadoBotao(); });
+  Object.keys(CAMPOS).forEach(function (k) {
+    var input = $('inputReceb' + CAMPOS[k]);
+    $('dropzoneReceb' + CAMPOS[k]).addEventListener('click', function (e) { if (e.target !== input) input.click(); });
+    input.addEventListener('change', function (e) { arqs[k] = (e.target.files && e.target.files[0]) || null; estadoBotao(); });
+  });
   $('btnProcessarReceb').addEventListener('click', async function () {
     var log = $('logReceb'), ok = $('okReceb');
     ok.style.display = 'none'; log.textContent = '';
@@ -700,7 +713,8 @@ function ligarAdmin(sb) {
       await processar(sb, arqs, escrever);
       ok.textContent = '✔ Planilhas gravadas. A aba Recebimento já usa esses dados.';
       ok.style.display = '';
-      arqs = []; $('inputReceb').value = ''; estadoBotao();
+      Object.keys(CAMPOS).forEach(function (k) { arqs[k] = null; $('inputReceb' + CAMPOS[k]).value = ''; });
+      estadoBotao();
       if (estado.raiz) iniciar(estado.raiz.id, sb);
     } catch (e) {
       escrever('ERRO: ' + (e && e.message ? e.message : String(e))); console.error(e);
