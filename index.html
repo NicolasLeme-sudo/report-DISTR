@@ -1289,6 +1289,9 @@ tr.total > th, tr.total > td {
     <div class="menu-item" id="menuStart" onclick="mostrarSecao('start')">
       <span class="icone">📊</span> Start Inicial
     </div>
+    <div class="menu-item" id="menuRecebimento" onclick="mostrarSecao('recebimento')">
+      <span class="icone">📥</span> Recebimento
+    </div>
     <div class="menu-item" id="menuRessuprimento" onclick="mostrarSecao('ressuprimento')">
       <span class="icone">📦</span> Ressuprimento
     </div>
@@ -1316,9 +1319,6 @@ tr.total > th, tr.total > td {
     <div class="menu-item" id="menuAtualizar" onclick="mostrarSecao('atualizar')">
       <span class="icone">⚙️</span> Abastecimento
       <span class="badge-admin">Admin</span>
-    </div>
-    <div class="menu-item" id="menuCompeticao" onclick="mostrarSecao('competicao')">
-      <span class="icone">🏆</span> Competição
     </div>
   </nav>
 
@@ -1357,8 +1357,8 @@ tr.total > th, tr.total > td {
       <div id="embarque-conteudo"><div class="loading-msg">Carregando…</div></div>
     </section>
 
-    <section class="secao" id="secao-competicao">
-      <div id="competicao-conteudo"><div class="loading-msg">Carregando…</div></div>
+    <section class="secao" id="secao-recebimento">
+      <div id="recebimento-conteudo"><div class="loading-msg">Carregando…</div></div>
     </section>
 
     <section class="secao ativa" id="secao-estoque">
@@ -1623,6 +1623,25 @@ tr.total > th, tr.total > td {
         <div style="margin-top:12px;font-size:12px;color:var(--text-muted)" id="embForecastLista"></div>
       </div>
 
+      <div class="admin-grupo">Recebimento</div>
+
+      <div class="section-title" style="margin-top:24px">Planilhas do Recebimento</div>
+      <div class="card">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">
+          Envie os <strong>.xlsx originais</strong> de <strong>Agendamento</strong>, <strong>Recebimento Distribuidora</strong> e
+          <strong>Insumo</strong> (pode ser um, dois ou os três juntos; cada um é reconhecido pelo cabeçalho). Cada envio
+          <strong>substitui</strong> a planilha anterior do mesmo tipo. No Agendamento, a linha <strong>verde</strong> é carga
+          recebida: não salve em outro formato, a cor se perde. Nome de colaborador não é lido.
+        </p>
+        <div class="dropzone" id="dropzoneReceb">
+          <span id="dropzoneRecebTexto">Clique para selecionar as planilhas de Recebimento (.xlsx)</span>
+          <input type="file" id="inputReceb" accept=".xlsx" multiple style="display:none">
+        </div>
+        <button class="btn-mini" id="btnProcessarReceb" style="margin-top:12px" disabled>Processar Recebimento</button>
+        <div class="aviso ok" id="okReceb" style="display:none;margin-top:10px"></div>
+        <div class="log" id="logReceb"></div>
+      </div>
+
       <div class="admin-grupo">Bases</div>
 
       <div class="section-title" style="margin-top:24px">Base de Ativos (turno real do colaborador)</div>
@@ -1677,8 +1696,6 @@ tr.total > th, tr.total > td {
         <div class="log" id="logPersona"></div>
       </div>
 
-      <div id="compAdminRoot"></div>
-
     </section>
   </main>
 </div>
@@ -1693,9 +1710,7 @@ tr.total > th, tr.total > td {
 <script src="embarque.js"></script>
 <script src="planta3d-distr.js"></script>
 <script src="ingest-emails-ajustes.js"></script>
-<script src="regras-black.js"></script>
-<script src="competicao.js"></script>
-<script src="ingest-competicao.js"></script>
+<script src="recebimento.js"></script>
 <!-- SheetJS — só usado na tela de Admin, pra ler a base de Ativos (.xlsx) -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <!-- ExcelJS — modelo de Ajustes de PFA (10/09/2026): SheetJS community não
@@ -1859,7 +1874,7 @@ const TITULOS = {
   estoqueop: 'Estoque',
   heatmap: 'Heatmap - Planta 3D',
   embarque: 'Embarque',
-  competicao: 'Competição',
+  recebimento: 'Recebimento',
   estoque: 'Balanço de Estoque',
   distr: 'Fluxo de Processos',
   atualizar: 'Abastecimento',
@@ -1886,7 +1901,7 @@ function atualizarSubtituloSecao(secao) {
   else if (secao === 'ressuprimento') iso = dataSnapshotMovimentacoes;
   else if (secao === 'start') iso = dataSnapshotPfas;
   else if (secao === 'embarque') iso = dataSnapshotEmbarque;
-  else if (secao === 'competicao') iso = window.Competicao ? Competicao.dataSnapshot() : null;
+  else if (secao === 'recebimento') iso = window.Recebimento ? Recebimento.dataSnapshot() : null;
   else if (secao === 'heatmap') iso = dataSnapshotHeatmap;
   el.textContent = iso ? 'Última atualização: ' + formatarDataHora(iso) : '';
 }
@@ -1911,14 +1926,13 @@ function mostrarSecao(secao) {
   // esquema.sql, política ler_snapshots/ler_extracoes/ler_posicoes.)
   if (secao === 'atualizar' && perfilAtual !== 'admin') return;
   if (secao === 'estoque' && perfilAtual !== 'gestor' && perfilAtual !== 'admin') return;
-  if (secao === 'competicao' && perfilAtual !== 'admin') return;
 
   document.querySelectorAll('.secao').forEach(function (s) { s.classList.remove('ativa'); });
   document.getElementById('secao-' + secao).classList.add('ativa');
   ajustarTabelas5Linhas(document.getElementById('secao-' + secao));
   document.querySelectorAll('.menu-item').forEach(function (i) { i.classList.remove('ativo'); });
   const item = {
-    start: 'menuStart', ressuprimento: 'menuRessuprimento', estoqueop: 'menuEstoqueOp', heatmap: 'menuHeatmap', embarque: 'menuEmbarque', competicao: 'menuCompeticao', estoque: 'menuEstoque',
+    start: 'menuStart', recebimento: 'menuRecebimento', ressuprimento: 'menuRessuprimento', estoqueop: 'menuEstoqueOp', heatmap: 'menuHeatmap', embarque: 'menuEmbarque', estoque: 'menuEstoque',
     distr: 'menuDistrFluxo', atualizar: 'menuAtualizar',
   }[secao];
   if (item) document.getElementById(item).classList.add('ativo');
@@ -1954,8 +1968,9 @@ function mostrarSecao(secao) {
     window.Embarque.iniciar('embarque-conteudo', supabaseClient);
   } else if (secao === 'embarque') window.Embarque.aoMostrarTela();
   if (secao !== 'embarque' && embarqueCarregado) window.Embarque.aoSairDaTela();
-  if (secao === 'competicao') { if (!window.CompeticaoIniciada) { window.CompeticaoIniciada = true; Competicao.iniciar('competicao-conteudo', supabaseClient); } else Competicao.aoMostrar(); }
-  if (secao === 'atualizar') { mostrarOrigemPersona(); window.Embarque.ligarAdmin(supabaseClient); CompeticaoAdmin.ligar(supabaseClient); }
+  if (secao === 'recebimento') window.Recebimento.iniciar('recebimento-conteudo', supabaseClient);
+  else window.Recebimento.aoSairDaTela();
+  if (secao === 'atualizar') { mostrarOrigemPersona(); window.Embarque.ligarAdmin(supabaseClient); window.Recebimento.ligarAdmin(supabaseClient); }
 }
 
 function aplicarVisibilidadeMenu() {

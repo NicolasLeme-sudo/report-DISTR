@@ -516,3 +516,26 @@ Admin › Abastecimento e o telão se atualiza sozinho (a cada 60 s confere o `g
 - **Faixa de baixo:** Material pendente, NF emitida ag. coleta, PFA mais antiga, total em tela, ajustes em aberto,
   ressuprido no último dia e média dos 7 dias (na posição do interruptor).
 - **Fase 2:** tela Embarque × Forecast (consultas do `embarque.js`).
+
+## 12. Recebimento (03/12/2026)
+
+Menu **Operação › Recebimento**, código em `recebimento.js` (teste: `node testes-recebimento.js`).
+
+**Abastecimento** (Admin › Abastecimento › Recebimento): os `.xlsx` originais de **Agendamento**, **Recebimento
+Distribuidora** e **Insumo**, juntos ou separados, reconhecidos pelo cabeçalho. Cada envio grava um snapshot em
+`dashboard_snapshots` (`recebimento_agenda`, `recebimento_distr`, `recebimento_insumo`) e vale o mais recente.
+Não há tabela nova. Nome de colaborador não é lido.
+
+**Regras**
+- Agendamento: linha **verde** = carga recebida (também sai da pendência se todas as notas estão no Recebimento).
+- Carga = mesmo Processo na mesma data (sem data: Processo + transportadora).
+- Data vazia = informação incompleta; traço `-` = etapa que não se aplica.
+- Cross docking = Agendamento com Destino **DTC**, recebido (inclui Transferência). A planilha não traz marca.
+- Tempos médios ignoram data fora de ordem e intervalo acima de 180 dias (ano digitado errado).
+- O card **Informação incompleta ou com divergência** gera o Excel de correção.
+
+**Pendências:** marca/família do cross docking (planilha Recebimento DTC); família `68/105` (Mizuno + Olympikus)
+hoje conta na Mizuno.
+
+A tela **Competição** saiu do report nesta data. As tabelas `competicao_*` continuam no banco e o `tv-black.html`
+continua no repositório.
