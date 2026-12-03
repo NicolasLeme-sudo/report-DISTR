@@ -726,9 +726,9 @@ document.getElementById('chaveRessup').addEventListener('click', function(e){ va
 // anterior: a tela mostra o último dia embarcado até o dia exibido. Cores do report: embarcado verde (--olive),
 // forecast azul (--accent), barras e heatmap no verde translúcido (musgo).
 var COR_EMB = '#45C645', COR_EMB_MUSGO = '#2D7F1E', COR_FC = '#297ADF', DIAS_EMB = 7;
-var MESES_CURTOS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+var MESES_NOMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 var emb = null;   // { b: dados brutos (Embarque.carregarDados), exp: {dia: peças}, fc: {dia: forecast} }
-function nomeMes(mes){ return MESES_CURTOS[+mes.slice(5, 7) - 1] || mes; }
+function nomeMes(mes){ return MESES_NOMES[+mes.slice(5, 7) - 1] || mes; }
 function pct1(v){ return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '%'; }
 function montaEmb(b){
   var s = window.Embarque.montarSerieEmbarque(b.diario, b.forecasts, b.hoje, b.ultimos, b.emTela, somaDias(b.hoje, -75), null);
