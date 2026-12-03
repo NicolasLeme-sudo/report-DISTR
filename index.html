@@ -1717,9 +1717,14 @@ tr.total > th, tr.total > td {
 const SUPABASE_URL = 'https://qaehjplsasumuhszjcnu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_NkbzLFHMLhVVJYSKDW9NrA_JWQAnPI9';
 
-// Sessão salva no navegador, como no Report E-commerce (pedido de 03/12/2026; substitui o de 10/09):
-// quem já entrou volta direto para o report. Para trocar de usuário ou em PC compartilhado, usar "Sair".
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// persistSession: false -- pedido do usuário (10/09/2026): a sessão não fica
+// salva no navegador, então recarregar a página SEMPRE volta pra tela de
+// login em vez de reentrar sozinho na última tela (Balanço de Estoque, hoje
+// o destino padrão de gestor/admin). Efeito: vale pra qualquer usuário, em
+// qualquer aba -- ninguém mais fica "logado" entre um F5 e outro.
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: false },
+});
 
 /* ============================================================
    FORMATAÇÃO
@@ -2016,6 +2021,13 @@ async function aplicarSessao(session) {
 // o sistema só digita um usuário (ex: "admin") — completamos o domínio fixo aqui,
 // sem a pessoa nunca precisar saber que por trás disso existe um e-mail.
 const DOMINIO_LOGIN = '@vulcabras.com';
+// Só o NOME do último usuário fica guardado neste navegador, pra tela de login já abrir preenchida
+// (03/12/2026). A senha quem guarda é o próprio navegador; ninguém entra sem clicar em Entrar.
+const CHAVE_ULTIMO_USUARIO = 'distr-ultimo-usuario';
+try {
+  const ultimo = localStorage.getItem(CHAVE_ULTIMO_USUARIO);
+  if (ultimo) document.getElementById('inEmail').value = ultimo;
+} catch (e) { /* navegador sem armazenamento: campo abre vazio */ }
 document.getElementById('formLogin').addEventListener('submit', async function (ev) {
   ev.preventDefault();
   const btn = document.getElementById('btnEntrar');
@@ -2023,12 +2035,18 @@ document.getElementById('formLogin').addEventListener('submit', async function (
   btn.disabled = true; err.textContent = '';
   const usuario = document.getElementById('inEmail').value.trim().toLowerCase();
   const email = usuario.includes('@') ? usuario : usuario + DOMINIO_LOGIN;
+  const senha = document.getElementById('inSenha').value;
   const { data, error } = await supabaseClient.auth.signInWithPassword({
     email,
-    password: document.getElementById('inSenha').value,
+    password: senha,
   });
   btn.disabled = false;
   if (error) { err.textContent = 'Usuário ou senha inválidos.'; return; }
+  try { localStorage.setItem(CHAVE_ULTIMO_USUARIO, usuario); } catch (e) {}
+  // Login sem recarregar a página nem sempre faz o navegador oferecer "salvar senha": pede explicitamente.
+  try {
+    if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: usuario, password: senha })).catch(function () {});
+  } catch (e) {}
   await aplicarSessao(data.session);
 });
 
