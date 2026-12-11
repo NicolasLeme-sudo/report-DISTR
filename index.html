@@ -1260,7 +1260,8 @@ tr.total > th, tr.total > td {
 <body>
 
 <!-- ======================= LOGIN ======================= -->
-<div id="telaLogin">
+<!-- já nasce visível: o Chrome não preenche a senha salva em campo escondido -->
+<div id="telaLogin" class="ativo">
   <div class="login-box">
     <img src="logo-mark.png" alt="Logo" class="login-logo">
     <h1>Report Distribuidora</h1>
@@ -2047,7 +2048,14 @@ async function aplicarSessao(session) {
 // sem a pessoa nunca precisar saber que por trás disso existe um e-mail.
 const DOMINIO_LOGIN = '@vulcabras.com';
 // Usuário e senha quem guarda e preenche é o próprio navegador, como no Report E-commerce; ninguém
-// entra sem clicar em Entrar. Não preencher o usuário por script: o Chrome deixa de preencher a senha.
+// entra sem clicar em Entrar. Os campos só são preenchidos com o par (usuário + senha) salvo no
+// navegador: preencher só o usuário faz o Chrome deixar a senha em branco.
+if (window.PasswordCredential && navigator.credentials) {
+  navigator.credentials.get({ password: true, mediation: 'optional' }).then(function (c) {
+    const u = document.getElementById('inEmail'), s = document.getElementById('inSenha');
+    if (c && c.password && !s.value) { u.value = c.id; s.value = c.password; }
+  }).catch(function () { /* sem senha salva: campos abrem vazios */ });
+}
 document.getElementById('formLogin').addEventListener('submit', async function (ev) {
   ev.preventDefault();
   const btn = document.getElementById('btnEntrar');
