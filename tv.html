@@ -15,7 +15,7 @@
 <link rel="icon" href="/logo-mark.png" type="image/png">
 <!--
   TELÃO DA DISTRIBUIDORA (DISTR) — mesma estrutura do telão do E-commerce (Produtividade---E-commerce/tv.html).
-  - Lê o MESMO banco do report da DISTR (Supabase qaehjplsasumuhszjcnu). Os dados continuam sendo
+  - Lê o MESMO banco do report da DISTR (Supabase ynvjnqiswknhzfipyuch). Os dados continuam sendo
     abastecidos à mão no Admin › Abastecimento do report; o telão só lê e se atualiza sozinho.
   - Mesmas regras do report: start-inicial-calc.js (Start Inicial) e ressuprimento-calc.js (Ressuprimento).
   - A cada 1 min confere se chegou snapshot novo (só a data); quando chega, busca os dados e redesenha.
@@ -306,8 +306,8 @@ var SELO_OK_MIN = 120, SELO_ATENCAO_MIN = 360;
 // ROLLBACK, se a operação liberar: trocar para true e publicar (a TV recarrega sozinha em até 5 min).
 var MOSTRAR_NOMES = false;
 var DIAS_RESSUP = MOSTRAR_NOMES ? 10 : 13;  // últimos dias corridos no gráfico do Ressuprimento (sem o Top 5, o gráfico ocupa a largura toda)
-var SUPABASE_URL = 'https://qaehjplsasumuhszjcnu.supabase.co';
-var SUPABASE_ANON_KEY = 'sb_publishable_NkbzLFHMLhVVJYSKDW9NrA_JWQAnPI9';
+var SUPABASE_URL = 'https://ynvjnqiswknhzfipyuch.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_eBXGJK4NFDN6DQ8WpStMIw_mvXmu6kC';
 var DOMINIO_LOGIN = '@vulcabras.com';
 var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'telao-distr' } });
 var SI = window.StartInicialCalc, RC = window.RessupCalc;
