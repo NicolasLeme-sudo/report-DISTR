@@ -2041,6 +2041,87 @@ async function aplicarSessao(session) {
   // Balanço de Estoque continua acessível pelo menu, só não é mais o
   // destino automático do login.
   mostrarSecao('start');
+  autoRestaurarSecao();
+  iniciarAutoAtualizacao();
+}
+
+/* ---------------------------------------------------------------------------
+   AUTO-ATUALIZAÇÃO (18/12/2026): a cada 60 s pergunta ao banco só a data da
+   atualização mais nova das fontes da tela aberta (consulta mínima, 1 linha
+   por fonte). Se chegou dado novo, recarrega a página e volta para a mesma
+   tela e rolagem (as telas daqui guardam estado em módulos — embarque,
+   recebimento, fluxo —, recarregar inteiro é o caminho seguro). Não recarrega
+   com a aba escondida (confere ao voltar), com alguém digitando num campo,
+   com o Fluxo em modo edição ou na tela de Abastecimento.
+--------------------------------------------------------------------------- */
+const AUTO_FONTES = {
+  start: ['pfas'],
+  recebimento: ['recebimento_agenda', 'recebimento_distr', 'recebimento_insumo'],
+  ressuprimento: ['ressuprimento', 'ressuprimento_mov'],
+  estoqueop: ['ressuprimento', 'ressuprimento_mov'],
+  heatmap: ['ressuprimento'],
+  embarque: ['pfas'],
+  estoque: ['estoque'],
+  distr: ['distr_fluxo'],
+};
+let autoVisto = null, autoSecaoVista = null, autoRodando = false;
+function autoSecaoAtual() {
+  const s = document.querySelector('.secao.ativa');
+  return s ? s.id.replace(/^secao-/, '') : null;
+}
+async function autoUltimaAtualizacao(secao) {
+  const consultas = [supabaseClient.from('dashboard_snapshots').select('gerado_em')
+    .in('pagina', AUTO_FONTES[secao]).order('gerado_em', { ascending: false }).limit(1)];
+  if (secao === 'embarque') consultas.push(supabaseClient.from('embarque_notas').select('gerado_em:atualizado_em')
+    .order('atualizado_em', { ascending: false }).limit(1));
+  const res = await Promise.all(consultas);
+  let maior = null;
+  res.forEach(function (r) {
+    if (r.error || !r.data || !r.data.length) return;
+    const v = r.data[0].gerado_em;
+    if (v && (!maior || new Date(v) > new Date(maior))) maior = v;
+  });
+  return maior;
+}
+function autoOcupado() {
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'button') return true;
+  return !!document.querySelector('#dfRoot.df-editando');
+}
+async function autoVerificar() {
+  if (autoRodando || document.hidden) return;
+  const secao = autoSecaoAtual();
+  if (!secao || !AUTO_FONTES[secao]) return;
+  autoRodando = true;
+  try {
+    const iso = await autoUltimaAtualizacao(secao);
+    if (!iso || secao !== autoSecaoAtual()) return;
+    // 1ª conferência desta tela (acabou de abrir/carregar): só registra
+    if (autoSecaoVista !== secao || !autoVisto) { autoVisto = iso; autoSecaoVista = secao; return; }
+    if (iso === autoVisto || autoOcupado()) return;
+    sessionStorage.setItem('distrAutoVolta', JSON.stringify({ secao: secao, rolagem: window.scrollY, iso: iso, em: Date.now() }));
+    location.reload();
+  } catch (e) { console.warn('auto-atualização:', e); }
+  finally { autoRodando = false; }
+}
+function autoRestaurarSecao() {
+  let v = null;
+  try { v = JSON.parse(sessionStorage.getItem('distrAutoVolta') || 'null'); } catch (e) {}
+  sessionStorage.removeItem('distrAutoVolta');
+  if (!v || Date.now() - v.em > 2 * 60 * 1000) return;   // só logo após o recarregamento automático
+  if (v.secao !== 'start') mostrarSecao(v.secao);
+  if (autoSecaoAtual() !== v.secao) return;               // perfil sem acesso: fica no Start
+  setTimeout(function () { window.scrollTo(0, v.rolagem || 0); }, 1500);
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:9999;background:#1f6feb;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.35);transition:opacity .4s';
+  el.textContent = 'Dados atualizados ' + formatarDataHora(v.iso);
+  document.body.appendChild(el);
+  setTimeout(function () { el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 500); }, 6000);
+}
+function iniciarAutoAtualizacao() {
+  if (window._autoIniciado) return; window._autoIniciado = true;
+  setInterval(autoVerificar, 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) autoVerificar(); });
 }
 
 // O Supabase Auth exige um "e-mail" como identificador internamente, mas quem usa
