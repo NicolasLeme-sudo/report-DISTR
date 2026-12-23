@@ -25,9 +25,10 @@
   - Não altera nada no banco.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="start-inicial-calc.js"></script>
-<script src="ressuprimento-calc.js"></script>
-<script src="embarque.js"></script>
+<!-- ?v= força a TV a baixar a versão nova dos cálculos (sem isso o navegador usa a cópia guardada). -->
+<script src="start-inicial-calc.js?v=20261223b"></script>
+<script src="ressuprimento-calc.js?v=20261223b"></script>
+<script src="embarque.js?v=20261223b"></script>
 <style>
 html,body{margin:0;height:100%;background:#05080E;overflow:hidden}
 *{box-sizing:border-box}
@@ -927,7 +928,10 @@ setTimeout(function(){ location.reload(); }, RECARREGA_H*3600*1000);
 (function(){
   var versao = null;
   function confere(){
-    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : null; }).then(function(t){
+    // Confere a página e os arquivos de cálculo: mudança só no .js também recarrega a TV.
+    var arqs = [location.pathname, 'start-inicial-calc.js', 'ressuprimento-calc.js', 'embarque.js'];
+    Promise.all(arqs.map(function(a){ return fetch(a + '?v=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }); }))
+      .then(function(l){ return l.every(function(x){ return x; }) ? l.join('\n') : null; }).then(function(t){
       if (!t) return;
       if (versao === null) { versao = t; return; }
       if (t !== versao) location.reload();
