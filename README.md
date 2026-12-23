@@ -71,7 +71,7 @@ que mantém a tela rápida com base grande.
 | Projeto | `report-distribuidora` |
 | Organização | Vulca |
 | Região | `sa-east-1` (São Paulo) |
-| URL | `https://qaehjplsasumuhszjcnu.supabase.co` |
+| URL | `https://ynvjnqiswknhzfipyuch.supabase.co` |
 | Custo | R$ 0/mês |
 
 O schema e os gabaritos **já estão aplicados** (7 armazéns, 37 famílias com
