@@ -265,9 +265,10 @@ function resumoStartInicial(p, agora) {
     etapas.push({ etapa: e, rotulo: ROT_ETAPA_PFA[e] || e, cor: COR_ETAPA_PFA[e] || '--accent', pares: g.pares, pfas: g.pfas });
   });
 
+  // FIFO do telão sem "00 Não Disp. Picking" (23/12/2026): PFA ainda não liberada não entra na idade.
   const porFaixa = new Map();
   pend.forEach(function (r) {
-    if (!r.faixa_fifo) return;
+    if (!r.faixa_fifo || r.situacao === 'Nao disp. picking') return;
     if (!porFaixa.has(r.faixa_fifo)) porFaixa.set(r.faixa_fifo, { pares: 0, pfas: 0 });
     const f = porFaixa.get(r.faixa_fifo); f.pares += r.pares || 0; f.pfas++;
   });

@@ -54,7 +54,7 @@ eq(r.etapas.map(function (e) { return [e.etapa, e.pares]; }), [
   ['Material em personalizacao', 10], ['Leitura expedicao', 0], ['Lido na esteira', 40]], 'funil com as 7 etapas, 00 e 06 inclusive (zerada aparece)');
 eq(r.nfAgColeta, { pares: 50, pfas: 2 }, 'NF emitida ag. coleta = PFAs em tela com data de NF');
 eq([r.maisAntiga.pfa, r.maisAntiga.dias, r.maisAntiga.pecas], ['500006', 8, 10], 'PFA mais antiga pela data da NF (28/10 -> 05/11 = 8 dias)');
-eq(r.fifo.map(function (f) { return f.pares; }), [100, 80, 20, 50], 'FIFO por faixa');
+eq(r.fifo.map(function (f) { return f.pares; }), [0, 80, 20, 50], 'FIFO por faixa (sem 00 Não Disp. Picking)');
 eq(r.matriz.cols.map(function (c) { return c.chave; }), ['ACESSÓRIO', 'CALÇADO', 'MEIA', 'VESTUÁRIO', 'OUTROS'], 'colunas da matriz (+ Outros quando existe)');
 eq(r.matriz.linhas.map(function (l) { return [l.chave, l.pares]; }), [['SEM', 200], ['2026-10-28', 10], ['2026-10-30', 40]], 'linhas: Sem NF primeiro, depois as datas da NF');
 eq(r.matriz.linhas[0].vals[1].pares, 130, 'Chinelo entra em Calçados (100 + 30)');
