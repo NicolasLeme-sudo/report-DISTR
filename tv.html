@@ -420,8 +420,9 @@ function renderTelaS(){
     return '<div class="col"><div class="pilha" style="height:'+(f.pares/maxF*72).toFixed(1)+'%;background:'+cssVar(f.cor)+'"><em style="color:'+cssVar(f.cor)+'">'+fmt(f.pares)+'</em></div>'+
       '<div class="rot">'+esc(f.rotulo)+'</div></div>';
   }).join('');
-  // Funil sem "00 Não Disp. Picking" e "06 Lido na Esteira" (pedido 05/11, para ganhar espaço): o total bate com o Material pendente
-  var etapasF = r.etapas.filter(function(e){ return e.etapa !== 'Nao disp. picking' && e.etapa !== SI.ETAPA_LIDA; });
+  // Funil sem "00 Não Disp. Picking" (pedido 05/11). O "06 Lido na Esteira" voltou ao funil em 23/12:
+  // o total do funil = Material pendente + 06 (aguardando embarque).
+  var etapasF = r.etapas.filter(function(e){ return e.etapa !== 'Nao disp. picking'; });
   var maxE = Math.max.apply(null, etapasF.map(function(e){ return e.pares; }).concat(1));
   var totF = etapasF.reduce(function(s, e){ return { pares: s.pares + e.pares, pfas: s.pfas + e.pfas }; }, { pares:0, pfas:0 });
   // barra de destaque de cada painel na cor de onde está o maior volume
