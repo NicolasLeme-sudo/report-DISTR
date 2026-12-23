@@ -702,7 +702,13 @@ function construirSnapshotPfas(pendentes, analitico, embarcadas, mapaFamilias, m
   const pendentesAtivos = [];
   let excluidasPfas = 0, excluidasPares = 0;
   let excluidasPorAjustePfas = 0, excluidasPorAjustePares = 0;
+  /* Cross docking fora da tela (23/12/2026): encomenda "CROS - ..." é transferência DISTR -> E-comm,
+     não é venda nem material a separar. Sai do Pendentes e do Analítico; fica contada em excluidas_crossdocking. */
+  const ehCrossdocking = function (r) { return /^\s*CROS\b/i.test(r.encomenda || ''); };
+  const pfasCrossdocking = new Set();
+  let excluidasCrossPares = 0;
   pendentesRegistros.forEach(function (r) {
+    if (ehCrossdocking(r)) { pfasCrossdocking.add(r.pfa); excluidasCrossPares += r.pares || 0; return; }
     if (pfasEmbarcadas.has(r.pfa)) { excluidasPfas++; excluidasPares += r.pares; return; }
     if (pfasAjustadas.has(r.pfa)) { excluidasPorAjustePfas++; excluidasPorAjustePares += r.pares; return; }
     pendentesAtivos.push(r);
@@ -716,7 +722,7 @@ function construirSnapshotPfas(pendentes, analitico, embarcadas, mapaFamilias, m
      o resto: o prejuízo é a PFA toda, não o que faltava originalmente. */
   let excluidasPorAdPfas = 0, excluidasPorAdQtde = 0;
   const analiticoAtivo = (analiticoFornecido ? analitico.registros : []).filter(function (r) {
-    if (pfasEmbarcadas.has(r.pfa) || pfasAjustadas.has(r.pfa)) return false;
+    if (pfasEmbarcadas.has(r.pfa) || pfasAjustadas.has(r.pfa) || pfasCrossdocking.has(r.pfa)) return false;
     if (pfasComAD.has(r.pfa)) { excluidasPorAdQtde += r.qtde; return false; }
     return true;
   });
@@ -1157,6 +1163,7 @@ function construirSnapshotPfas(pendentes, analitico, embarcadas, mapaFamilias, m
       // PFA antiga baixada por ajuste/cancelamento — mesma lógica, fonte
       // diferente (ajustes_pfa em vez do arquivo de Embarcadas).
       excluidas_por_ajuste: { pfas: excluidasPorAjustePfas, pares: excluidasPorAjustePares },
+      excluidas_crossdocking: { pfas: pfasCrossdocking.size, pares: excluidasCrossPares },
       // Devolução por AD tirou a PFA inteira de "aguardando coleta".
       excluidas_por_ad: { pfas: excluidasPorAdPfas, qtde: excluidasPorAdQtde },
       embarcadas_no_arquivo: embarcadasFornecido ? embarcadas.registros.length : (statsAnteriores.embarcadas_no_arquivo || 0),
