@@ -290,7 +290,7 @@ body.ocioso,body.ocioso *{cursor:none!important}
   </div>
   <div class="loopbar"><i class="giro" id="barra" hidden></i><div class="loop" id="loop"></div></div>
 </div>
-<div id="login"><form id="loginForm"><h1>Telão · DISTR</h1><p>Entre uma vez. A TV guarda o acesso.</p><input id="loginEmail" placeholder="Usuário ou e-mail" autocomplete="username" required><input id="loginSenha" type="password" placeholder="Senha" autocomplete="current-password" required><div id="loginErro"></div><button type="submit">Entrar</button></form></div>
+<div id="login"><form id="loginForm"><h1>Telão · DISTR</h1><p>Entre uma vez. A TV guarda o acesso.</p><input id="loginEmail" name="username" placeholder="Usuário ou e-mail" autocomplete="username" required><input id="loginSenha" name="password" type="password" placeholder="Senha" autocomplete="current-password" required><div id="loginErro"></div><button type="submit">Entrar</button></form></div>
 
 <script>
 (function(){
@@ -1047,9 +1047,19 @@ async function carregar(){
 }
 
 /* ================= LOGIN (uma vez; a TV guarda a sessão) ================= */
+// 30/12: no iPhone (atalho na tela de início) o telão pedia a senha toda vez. Ao abrir, a 1ª consulta às vezes falha
+// (rede acordando, token sendo renovado) e isso era tratado como "sem perfil" → login. Agora só pede a senha quando o banco
+// responde de fato que não há perfil; erro de rede tenta de novo (até 4x) e, persistindo, abre o telão com a sessão guardada.
 async function temPerfil(session){
-  var r = await sb.from('perfis_acesso').select('role').eq('user_id', session.user.id).single();
-  return !r.error && r.data;
+  var r;
+  for (var i = 0; i < 4; i++) {
+    r = await sb.from('perfis_acesso').select('role').eq('user_id', session.user.id).maybeSingle();
+    if (!r.error) break;
+    await new Promise(function(ok){ setTimeout(ok, 2000 * (i + 1)); });
+    try { if (i === 1) await sb.auth.refreshSession(); } catch(e) {}
+  }
+  if (r.error) return { role: null, semConfirmar: true };   // não deu para confirmar: segue com a sessão guardada
+  return r.data || false;
 }
 async function iniciar(){
   var s = (await sb.auth.getSession()).data.session;
